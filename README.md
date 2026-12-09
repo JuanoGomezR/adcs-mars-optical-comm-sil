@@ -12,11 +12,11 @@ Software-in-the-Loop (SIL) ADCS simulation for an MRO-inspired Mars orbiter (`25
 | `guidance_control.py` | Nicolás (Stage 2) | Computes the light-time-corrected (*point-ahead*) reference attitude `q_ref`, reference kinematics (`omega_ref`, `alpha_ref`), and slew-rate-limited nonlinear quaternion control law mapped via `A_RW_PINV`. |
 | `mekf.py` | Juan Pablo (Stage 3) | **6-state MEKF:** propagates attitude and gyro bias from IMU rates (`predict`) and performs Joseph-form multiplicative updates from intermittent 2 Hz Star Tracker measurements (`update`). |
 | `flight_software.py` | Both (Stage 4) | **Discrete FSW (10 Hz):** strictly blind to true states; ingests `SensorPacket`, executes `MEKF` + `GuidanceAndControl`, and outputs zero-order-hold `ActuatorCommand`. |
-| `metrics.py` | Juan Pablo (Stage 4) | Computes boresight pointing error, settling time (`<= 5 mrad`), MEKF `±3σ` consistency, simplified optical pointing loss (dB), and generates 4-panel plots. |
-| `main.py` | Both (Stage 4) | Single-command reproducible runner executing Acquisition, Continuous Tracking (with 45 s Star Tracker outage), and Disturbance Rejection, exporting all outputs to `results/`. |
-| `tests/test_adcs.py` | Both (Stage 4) | Unit tests verifying `||q|| = 1` (`<= 1e-8`), inertial angular momentum conservation, strict Truth/FSW decoupling, and open-loop MEKF convergence. |
+| `metrics.py` | Juan Pablo (Stage 4) | Computes boresight pointing error, settling time (`<= 5 mrad`), evaluation-window and full-run compliance, and generates six-panel plots with MEKF `±3σ` envelopes. |
+| `main.py` | Both (Stage 4) | Single-command runner for the four SIL scenarios, exporting all outputs to `results/`. |
+| `tests/test_adcs.py` | Both (Stage 4) | Unit tests verifying `‖q‖ = 1` (`<= 1e-8`), inertial angular momentum conservation, strict Truth/FSW decoupling, and open-loop MEKF convergence. |
 | `requirements.txt` | Both | Python package dependencies (`numpy`, `matplotlib`). |
-| `results/` | Auto-generated | Output figures (`case1_acquisition.png`, `case2_tracking.png`, `case3_disturbance_rejection.png`) and `metrics_summary.csv`. |
+| `results/` | Auto-generated | Four scenario figures and `metrics_summary.csv`. |
 
 ## SIL Signal-Flow Architecture
 
@@ -38,6 +38,8 @@ Software-in-the-Loop (SIL) ADCS simulation for an MRO-inspired Mars orbiter (`25
                      Back to Truth Plant (100 Hz)
 
 
+```
+
 ## Quickstart & Reproduction
 
 ```bash
@@ -46,7 +48,9 @@ python3 -m unittest discover -s tests -v
 python3 main.py
 ```
 
-Running `python3 main.py` executes all three mission scenarios (**Acquisition**, **Continuous Tracking with Star Tracker Outage**, and **Disturbance Rejection**) and exports all figures and `metrics_summary.csv` to `results/`.
+Running `python3 main.py` executes **Acquisition**, **Continuous Tracking with Star Tracker Outage**, **Disturbance Rejection**, and the **Full-Orbit Momentum Accumulation Check**. It saves a figure for each run and `metrics_summary.csv` to `results/`.
+
+The CSV reports separate percentages of logged boresight samples within the 5 mrad coarse-pointing threshold. `pct_5mrad_eval` uses the configured `eval_window`, while `pct_5mrad_global` includes the full run, including the acquisition transient where applicable. `settling_time_s` records the first sample after which the error stays within the threshold through the end of the run. Use both compliance columns when reproducing the report’s results table.
 
 ## Team & Roles
 
